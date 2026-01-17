@@ -1,0 +1,17 @@
+# ArbeidsmarktInZicht Fryslân - Python Dependencies
+# Installeer met: pip install -r requirements.txt
+
+# Data verwerking
+pandas>=2.0.0
+openpyxl>=3.1.0          # Excel bestanden lezen
+
+# Database
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.0   # PostgreSQL (optioneel)
+
+# Visualisatie
+plotly>=5.18.0
+dash>=2.14.0
+
+# Extra utilities
+requests>=2.31.0         # Voor data downloads
