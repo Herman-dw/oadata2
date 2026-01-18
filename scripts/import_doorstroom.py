@@ -102,6 +102,17 @@ def standaardiseer_kolomnamen(df):
         'leerweg mbo': 'mbo_leerweg',
         'bol/bbl': 'mbo_leerweg',
         
+        # MBO uitstroom (nieuw voor 4-koloms Sankey)
+        'mbo uitstroom': 'mbo_uitstroom',
+        'uitstroom': 'mbo_uitstroom',
+        'diploma/uitval': 'mbo_uitstroom',
+
+        # Bestemming (nieuw voor 4-koloms Sankey)
+        'bestemming': 'bestemming',
+        'eindbestemming': 'bestemming',
+        'vervolg': 'bestemming',
+        'hbo/arbeidsmarkt': 'bestemming',
+
         # Stroomgegevens
         'aantal': 'aantal_leerlingen',
         'aantal leerlingen': 'aantal_leerlingen',
@@ -111,7 +122,7 @@ def standaardiseer_kolomnamen(df):
         'type': 'stroom_type',
         'stroom': 'stroom_type',
         'doorstroom': 'stroom_type',
-        
+
         # Locatie
         'regio': 'regio_code',
         'arbeidsmarktregio': 'regio_code',
@@ -199,12 +210,13 @@ def importeer_doorstroom(bestandspad, filter_regio=None, schooljaar=None):
     if 'regio_code' not in df.columns:
         df['regio_code'] = 'FR' if filter_regio == 'FR' else 'NL'
     
-    # Selecteer kolommen
+    # Selecteer kolommen (inclusief nieuwe velden voor 4-koloms Sankey)
     kolommen = [
-        'schooljaar', 'vmbo_vestiging_brin', 'vmbo_vestiging_naam', 
+        'schooljaar', 'vmbo_vestiging_brin', 'vmbo_vestiging_naam',
         'vmbo_profiel', 'vmbo_leerweg', 'mbo_instelling_brin',
         'mbo_instelling_naam', 'mbo_sectorkamer', 'mbo_niveau',
-        'mbo_leerweg', 'aantal_leerlingen', 'verwantschap',
+        'mbo_leerweg', 'mbo_uitstroom', 'bestemming',
+        'aantal_leerlingen', 'verwantschap',
         'stroom_type', 'regio_code', 'gemeente'
     ]
     

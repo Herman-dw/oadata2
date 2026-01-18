@@ -72,33 +72,40 @@ CREATE INDEX IF NOT EXISTS idx_baankans_categorie ON sbb_baankans(baankans_categ
 -- ============================================
 -- Bron: DUO (Dienst Uitvoering Onderwijs)
 -- URL: https://duo.nl/open_onderwijsdata/
+-- Uitgebreid voor 4-koloms Sankey: VMBO → MBO-instroom → MBO-uitstroom → Bestemming
 
 CREATE TABLE IF NOT EXISTS duo_doorstroom (
     id SERIAL PRIMARY KEY,
     schooljaar VARCHAR(9) NOT NULL,  -- bijv. '2023-2024'
-    
+
     -- Herkomst (vmbo)
     vmbo_vestiging_brin VARCHAR(10),
     vmbo_vestiging_naam VARCHAR(255),
     vmbo_profiel VARCHAR(50),  -- bijv. 'Zorg & Welzijn', 'PIE'
     vmbo_leerweg VARCHAR(20),  -- 'basis', 'kader', 'gemengd', 'theoretisch'
-    
-    -- Bestemming (mbo)
+
+    -- MBO instroom (sectorkamer)
     mbo_instelling_brin VARCHAR(10),
     mbo_instelling_naam VARCHAR(255),
     mbo_sectorkamer VARCHAR(100),
     mbo_niveau INTEGER CHECK (mbo_niveau BETWEEN 1 AND 4),
     mbo_leerweg VARCHAR(10),  -- 'BOL', 'BBL'
-    
+
+    -- MBO uitstroom
+    mbo_uitstroom VARCHAR(20),  -- 'Diploma', 'Uitval', 'Switch'
+
+    -- Eindbestemming
+    bestemming VARCHAR(50),  -- 'HBO', 'Arbeidsmarkt', 'Uitval', 'WO', 'Overig'
+
     -- Stroomgegevens
     aantal_leerlingen INTEGER NOT NULL,
     verwantschap VARCHAR(20),  -- 'Verwant', 'Niet-verwant', 'Onbekend'
     stroom_type VARCHAR(20),   -- 'Doorstroom', 'Switch', 'Uitval'
-    
+
     -- Locatie
     regio_code VARCHAR(10),
     gemeente VARCHAR(100),
-    
+
     -- Metadata
     datum_import TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -117,37 +124,39 @@ CREATE INDEX IF NOT EXISTS idx_doorstroom_regio ON duo_doorstroom(regio_code);
 
 CREATE TABLE IF NOT EXISTS roa_prognoses (
     id SERIAL,
-    
+
     -- Classificatie
     beroepsklasse VARCHAR(100),
     beroepssegment VARCHAR(100),
     opleidingstype VARCHAR(100),
     opleidingsniveau VARCHAR(20),  -- 'MBO', 'HBO', 'WO'
-    
+
     -- Tijdreeks
     jaar INTEGER NOT NULL CHECK (jaar BETWEEN 2020 AND 2040),
-    
+
     -- Absolute cijfers
     werkgelegenheid INTEGER,
     werkgelegenheid_min INTEGER,  -- ondergrens 90% interval
     werkgelegenheid_max INTEGER,  -- bovengrens 90% interval
-    
+    werkgelegenheid_p25 INTEGER,  -- ondergrens 50% interval (25e percentiel)
+    werkgelegenheid_p75 INTEGER,  -- bovengrens 50% interval (75e percentiel)
+
     -- Percentages/indicatoren
     uitbreidingsvraag DECIMAL(5,2),  -- groei werkgelegenheid %
     vervangingsvraag DECIMAL(5,2),   -- vervanging door pensioen %
     instroom DECIMAL(5,2),           -- arbeidsmarktinstroom %
-    
+
     -- ROA indicatoren
     ita DECIMAL(4,2),   -- Indicator Toekomstige Arbeidsmarkt (<1 = goed)
     itkp DECIMAL(4,2),  -- Indicator Toekomstige Knelpunten Personeel (<1 = knelpunt)
-    
+
     -- Regio
     regio VARCHAR(50) DEFAULT 'Landelijk',
-    
+
     -- Metadata
     scenario VARCHAR(20) DEFAULT 'basis',  -- 'basis', 'hoog', 'laag'
     datum_import TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    
+
     PRIMARY KEY (beroepsklasse, opleidingstype, jaar, regio, scenario)
 );
 
