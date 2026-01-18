@@ -65,6 +65,10 @@ def standaardiseer_kolomnamen(df):
         'werkzame personen': 'werkgelegenheid',
         'werkgelegenheid_min': 'werkgelegenheid_min',
         'werkgelegenheid_max': 'werkgelegenheid_max',
+        'werkgelegenheid_p25': 'werkgelegenheid_p25',
+        'werkgelegenheid_p75': 'werkgelegenheid_p75',
+        'p25': 'werkgelegenheid_p25',
+        'p75': 'werkgelegenheid_p75',
         
         # Percentages
         'uitbreidingsvraag': 'uitbreidingsvraag',
@@ -114,33 +118,55 @@ def bepaal_opleidingsniveau(opleiding_str):
         return 'Overig'
 
 
-def genereer_onzekerheidsband(df, kolom='werkgelegenheid', onzekerheid_pct=0.15):
+def genereer_onzekerheidsband(df, kolom='werkgelegenheid'):
     """
-    Genereer min/max waarden voor onzekerheidsband indien niet aanwezig.
-    
+    Genereer min/max waarden voor 90% en 50% onzekerheidsbanden indien niet aanwezig.
+
     De onzekerheidsband groeit met de tijd (verder in de toekomst = meer onzekerheid).
     """
+    basis_jaar = df['jaar'].min() if 'jaar' in df.columns else 2024
+
+    def bereken_onzekerheid(row):
+        if pd.isna(row[kolom]):
+            return None, None, None, None
+
+        waarde = row[kolom]
+        jaar = row.get('jaar', basis_jaar)
+
+        # Onzekerheid groeit met de tijd
+        jaren_verschil = max(0, jaar - basis_jaar)
+
+        # 90% interval (grotere band)
+        factor_90 = 0.08 + (0.025 * jaren_verschil)
+        # 50% interval (kleinere band)
+        factor_50 = 0.03 + (0.01 * jaren_verschil)
+
+        return (
+            waarde * (1 - factor_90),  # min (90%)
+            waarde * (1 + factor_90),  # max (90%)
+            waarde * (1 - factor_50),  # p25 (50%)
+            waarde * (1 + factor_50)   # p75 (50%)
+        )
+
     if 'werkgelegenheid_min' not in df.columns:
-        # Bepaal basisjaar
-        basis_jaar = df['jaar'].min() if 'jaar' in df.columns else 2024
-        
-        def bereken_onzekerheid(row):
-            if pd.isna(row[kolom]):
-                return None, None
-            
-            waarde = row[kolom]
-            jaar = row.get('jaar', basis_jaar)
-            
-            # Onzekerheid groeit met 2% per jaar
-            jaren_verschil = max(0, jaar - basis_jaar)
-            factor = onzekerheid_pct + (0.02 * jaren_verschil)
-            
-            return waarde * (1 - factor), waarde * (1 + factor)
-        
-        df[['werkgelegenheid_min', 'werkgelegenheid_max']] = df.apply(
+        df[['werkgelegenheid_min', 'werkgelegenheid_max', 'werkgelegenheid_p25', 'werkgelegenheid_p75']] = df.apply(
             lambda row: pd.Series(bereken_onzekerheid(row)), axis=1
         )
-    
+    elif 'werkgelegenheid_p25' not in df.columns:
+        # Alleen 50% interval genereren als 90% al bestaat
+        def bereken_50_interval(row):
+            if pd.isna(row[kolom]):
+                return None, None
+            waarde = row[kolom]
+            jaar = row.get('jaar', basis_jaar)
+            jaren_verschil = max(0, jaar - basis_jaar)
+            factor_50 = 0.03 + (0.01 * jaren_verschil)
+            return waarde * (1 - factor_50), waarde * (1 + factor_50)
+
+        df[['werkgelegenheid_p25', 'werkgelegenheid_p75']] = df.apply(
+            lambda row: pd.Series(bereken_50_interval(row)), axis=1
+        )
+
     return df
 
 
@@ -192,10 +218,11 @@ def importeer_roa(bestandspad, scenario='basis', regio='Landelijk'):
     if 'scenario' not in df.columns:
         df['scenario'] = scenario
     
-    # Selecteer kolommen
+    # Selecteer kolommen (inclusief 50% interval voor fan chart)
     kolommen = [
         'beroepsklasse', 'beroepssegment', 'opleidingstype', 'opleidingsniveau',
         'jaar', 'werkgelegenheid', 'werkgelegenheid_min', 'werkgelegenheid_max',
+        'werkgelegenheid_p25', 'werkgelegenheid_p75',
         'uitbreidingsvraag', 'vervangingsvraag', 'instroom', 'ita', 'itkp',
         'regio', 'scenario'
     ]
